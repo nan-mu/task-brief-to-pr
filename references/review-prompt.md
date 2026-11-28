@@ -28,12 +28,13 @@ Use `plan` to assess a proposal and `diff` to validate the implementation and it
 ## Supply the evidence
 
 - Put the prompt below and the completed INPUT in `delegate_task.task`. Inline the full taskbook and evidence when they fit. Otherwise provide the absolute worktree root and index the full files at absolute paths for the reviewer to read. Include the original text of every applicable author question, counterexample and expected evidence, including referenced attachments, inline or through readable files. Identify each by source SHA, path, and section or item. Label additional questions separately. For evidence containing credentials, supply a masked excerpt in place of the file or path. Record any resulting gap.
-- For `plan`, supply the plan text or path. For implementation validation in `diff` or `final`, pin the comparison SHA and the committed code snapshot. Use the merge base of the PR base and the code snapshot as the comparison point. Generate the complete in-scope diff from those commits with `git --no-optional-locks diff --no-ext-diff --no-textconv <base-sha> <code-sha> -- <paths>`. Verify that the source and tests the model reads match the pinned versions. Supply the relevant baseline source when a question depends on previous behavior. For a cross-repository contract, include the actual producer and consumer entry points, artifacts and corresponding repository SHAs. Record a gap when a required version or artifact cannot be supplied.
+- For `plan`, supply the plan text or path. For `diff` or `final`, pin the PR base and the code snapshot. From the worktree root, compute their merge base and generate the PR diff with `git --no-optional-locks diff --no-ext-diff --no-textconv <merge-base-sha> <code-sha> --`. Use the full changed-file list to select evidence for scoped reviews and identify out-of-scope changes. Verify that the source and tests the model reads match the pinned versions. Supply the relevant baseline source when a question depends on previous behavior. For a cross-repository contract, include the actual producer and consumer entry points, artifacts and corresponding repository SHAs. Record a gap when a required version or artifact cannot be supplied.
 - Include the active goals and user decisions, the original source text that supports them, relevant historical validation records, repo standards, and the primary agent's actual checks and outputs. Show which version, conditions, and behavior each check covers, and identify open checks.
+- Include the skill's [test organization](pr-delivery.md#organize-tests) and [audit evidence rules](pr-delivery.md#record-validation-evidence) inline in `standards`. For implementation review, supply the intake SHA and exact imported file paths. When the review covers the delivery head, include the earlier reviewed SHA if available, the diff to the delivery SHA, and the [committed-tree checks](pr-delivery.md#check-the-delivery-head).
 
 ## Handle unavailable validation
 
-- If Codex Auto-review rejects `delegate_task`, report the denial reason and follow the platform's approval response. For any tool, model, or evidence access blocker, record `BLOCKED` for the affected requirements and continue unaffected work.
+- If Codex Auto-review rejects `delegate_task`, report the denial reason and follow the platform's approval response. For a tool, model, or evidence access blocker limited to independent validation, record `BLOCKED` for the affected requirements and continue unaffected work. Apply the [stop rule](../SKILL.md#local-magpie-routing) to a Magpie blocker in the task workflow.
 - If a started review pauses for approval of a tool outside its scope, cancel it with `task_cancel`. Gather the missing evidence in the main thread. When independent validation is still needed, start a fresh `delegate_task` with the same provider and model and include that evidence inline when it fits.
 
 ## Resolve findings
@@ -56,8 +57,9 @@ active_goals: <current and earlier goals, source revisions, user decisions, and 
 author_requirements: <verbatim questions, counterexamples and expected evidence with referenced attachments or readable paths, or none>
 additional_questions: <derived or supplemental questions labeled with their source, or none>
 snapshot: <plan text or path, or code SHA, comparison SHA, diff and any other repository SHAs>
+intake: <intake SHA and exact imported file paths, or none>
 files: <absolute paths and relevant ranges for briefs, decisions, source, tests and artifacts, or none>
-standards: <applicable standards excerpts or paths, none, or unavailable>
+standards: <applicable repository and skill standards excerpts or paths>
 verification: <actual commands and results, historical evidence with its scope, and open checks>
 
 When more evidence is needed, use tools only to read indexed files and directly relevant source under the supplied checkout roots. Follow references from the diff, imports, and indexed files. Read evidence by absolute path and use supplied masked excerpts for sensitive evidence. If evidence is inaccessible, return the supported results and name the specific file, symbol, or evidence in material_gaps.
@@ -77,6 +79,8 @@ Spec
 
 Standards
 - Start with explicit repository rules. Cite the rule and change location for each violation.
+- Check the supplied test rules against the plan or actual tests. Assess native language and framework, unit and integration placement, use of real inputs and normal entry points where the workflow requires them, distinct regression value, comments on nontrivial cases, and temporary-file cleanup.
+- Inspect added or changed `.audit/` contents for compliance with the audit evidence rules. At an implementation snapshot, check that intake paths are kept separate from permanent changes. When reviewing the delivery head, verify import cleanup against the intake list and the committed tree. Inspect the audit and cleanup changes since the earlier reviewed snapshot, if any.
 - Use Fowler's smells as heuristics. Focus on concrete maintenance or testing costs, and report each issue once per root cause.
 
 For implementation validation, give each active goal and each assigned question or counterexample its own result, identified by its original label or source location. Cite the requirement source, reviewed implementation SHA or SHAs, source locations and supporting evidence. Distinguish observations, code-based conclusions and remaining gaps. Use PASS when evidence supports the requirement, FAIL when implementation or required verification violates it, UNVERIFIED when the evidence is insufficient, and BLOCKED when a missing tool, input, or environment prevents the check.

@@ -11,11 +11,13 @@ An explicit invocation authorizes the workflow for the selected task, including 
 
 ## Local Magpie routing
 
-On this machine, perform every Gitea read and write through Codex's local `magpie` Gitea MCP tools (`mcp__magpie__gitea__…`). If a required local MCP tool is unavailable, report the missing capability.
+On this machine, use Codex's local `magpie` Gitea MCP (`mcp__magpie__gitea__…`) exclusively for Gitea operations. Use the local Magpie GitHub MCP (`mcp__magpie__github__…`) exclusively for GitHub PR and issue operations, including reads and final confirmation.
 
 The local GitHub MCP uses a GitHub App installation token. Use the GitHub owner and repository from the Git remote or current PR metadata and call the needed operation directly. Skip `get_me` for this token.
 
-For Matt Pocock's skills, the issue tracker is GitHub Issues in the implementation repository. Use the local Magpie GitHub MCP for issue operations when the task calls for them.
+For Matt Pocock's skills, the issue tracker is GitHub Issues in the implementation repository.
+
+**Stop on a Magpie blocker.** If a required Magpie tool is missing or fails because of a service, connection, authentication, permission, or approval problem, end the current turn at that step. Apply the same stop if host instructions require a different route or a Magpie write returns an uncertain result. Preserve the worktree, commits, drafts, and any known remote state. Report the failed operation, the exact blocker with secrets redacted, and what is ready to resume. Wait for the user to resume. On resume, check the result of any uncertain write through Magpie before retrying. Follow the relevant workflow step when Magpie confirms that a resource is absent.
 
 ## 1. Read the brief and enter the worktree
 
@@ -29,9 +31,9 @@ When resuming an existing round, check for a [pending experiment report](referen
 
 Read [the commit format and commands](references/commit-message.md) before committing. Apply them to every commit in this round.
 
-On resume, use the round's commits to identify completed steps. If the deletion commit exists, continue at step 4. If the intake commit exists and the brief is still present, reuse it and resume the unfinished work in step 3.
+On resume, use the round's commits to identify completed steps. If its cleanup commit exists, continue at step 4. If its intake commit exists, reuse it and resume the unfinished work in step 3. For an interrupted cleanup, compare the staged deletions with the intake list before finishing that commit.
 
-For a new round, check the destinations for existing files and symlinked parent directories. Preserve existing work and resolve any collision before copying. Copy the original brief to the worktree root as `taskbook.md`. For Gitea intake, also copy the downloaded supporting files at their relative paths and add a `Taskbook-Source: <owner>/<repo> <branch-or-ref> <pinned-commit-sha>` trailer to the intake commit. Use the source branch when known. Commit only the imported paths and record the intake commit SHA. Start implementation after this commit succeeds.
+Use the worktree root as the intake directory by default. Check the intended destinations against the committed tree, index, local files, symlinked parents, and permanent paths required by the brief. If any path collides, choose an unused directory in the worktree for the whole intake. Copy the original brief there as `taskbook.md` and keep imported attachments at their relative paths. For Gitea intake, include the downloaded supporting files and add a `Taskbook-Source: <owner>/<repo> <branch-or-ref> <pinned-commit-sha>` trailer to the intake commit. Use the source branch when known. Commit only files newly added for intake. If the brief is outside the root, record its repository-relative path in the intake commit message. Record the intake SHA and use the exact file additions in that commit as the cleanup list. Start implementation after the intake commit succeeds.
 
 Commit each intake, clarification, and cleanup separately from implementation changes. Preserve unrelated staged changes.
 
@@ -41,14 +43,14 @@ Before implementing, [extract and match existing experiment results](references/
 
 Before implementing, also [load or initialize the project glossary on its dedicated Gitea branch](references/gitea-glossary.md). Read any terminology source named in the brief. Use the project's established terms and the user's wording for undocumented concepts.
 
-1. Before coding, [reconcile the active goals and collect the author's verification requirements](references/review-prompt.md#reconcile-goals-and-requirements). Resolve routine implementation choices yourself. Present unresolved conflicts between taskbook revisions, user decisions, and the actual implementation when they require a decision about scope or behavior. Explain the evidence and effect on delivery. Append the question and answer under `澄清记录` in `taskbook.md`, preserving the original brief and earlier answers. Commit each update before resuming the affected work. Record any answers received before worktree setup immediately after the intake commit.
-2. Personally verify the open acceptance criteria using the agreed entry points and required repository checks. Reuse applicable evidence. Add a lasting test only for a specific regression the existing checks would miss. Inspect the diff and record the evidence, commands, and results. Commit the implementation and run [independent validation](references/review-prompt.md#select-the-reviewer) against that snapshot. Address and recheck findings before recording acceptance.
-3. Commit the [validation and delivery evidence](references/pr-delivery.md#record-validation-evidence). Record the SHA containing the latest brief. Remove the imported paths in a separate commit and retain the audit results. Use the intake commit to recover the path list on resume. Compare the reviewed snapshot with the delivery head and revalidate affected requirements if code or other evidence inputs changed.
+1. Before coding, [reconcile the active goals and collect the author's verification requirements](references/review-prompt.md#reconcile-goals-and-requirements). Resolve routine implementation choices yourself. Present unresolved conflicts between taskbook revisions, user decisions, and the actual implementation when they require a decision about scope or behavior. Explain the evidence and effect on delivery. Append the question and answer under `澄清记录` in the imported brief at its recorded path, preserving the original brief and earlier answers. Commit each update before resuming the affected work. Record any answers received before worktree setup immediately after the intake commit.
+2. Personally verify the open acceptance criteria using the agreed entry points and required repository checks. Reuse applicable evidence and follow [test organization](references/pr-delivery.md#organize-tests). Inspect the diff and record the evidence, commands, and results. Commit the implementation and run [independent validation](references/review-prompt.md#select-the-reviewer) against that snapshot. Address and recheck findings before recording acceptance.
+3. Commit the [validation and delivery evidence](references/pr-delivery.md#record-validation-evidence). Record the SHA containing the latest brief. In a separate cleanup commit, remove the exact file paths listed by the intake commit. Resolve any overlap with pre-existing or permanent files before staging deletions. Preserve the audit results and keep the intake and cleanup commits in history.
 
 ## 4. Publish the PR
 
-Recover the final brief with `git show <brief-sha>:taskbook.md`. Draft the PR body with the goal, actual changes, and [separate conclusions for this round and the original PR goals](references/pr-delivery.md#record-validation-evidence). Cite any reused evidence and identify the checks actually run this round. Save the draft outside the tracked files and reuse it on publication retries.
+Recover the final brief with `git show "<brief-sha>:<brief-path>"`, using `taskbook.md` or the path recorded in the intake commit. Draft the PR body with the goal, actual changes, and [separate conclusions for this round and the original PR goals](references/pr-delivery.md#record-validation-evidence). Cite any reused evidence and identify the checks actually run this round. Save the draft outside the tracked files and reuse it on publication retries.
 
-Verify that this round's diff matches its scope and that the PR diff is free of the imported paths. Before writing to the PR, collect the validation results or record the blocker and account for every finding. Push the task branch, then follow [PR delivery](references/pr-delivery.md) to create or update the PR for user review. Confirm the PR points to the pushed head and contains the saved body. Give the user the link, a change summary, and the verification status. Leave the PR open for the user.
+Before writing to the PR, collect the validation results or record the blocker and account for every finding. Follow [PR delivery](references/pr-delivery.md) to check the exact delivery head, verify Magpie access, push the task branch, and create or update the PR for user review. Confirm the PR points to the verified SHA and contains the saved body. Give the user the link, a change summary, and the verification status. Leave the PR open for the user.
 
 When the user supplies a revision brief for the PR, start a new round at step 1.

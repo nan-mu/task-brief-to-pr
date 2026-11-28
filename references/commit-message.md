@@ -18,14 +18,13 @@ Co-authored-by: Sam Example <sam@example.com>
 
 ## Commit from the task worktree
 
-For each commit, write the complete message to a temporary file. Set `skill_dir` and `message` to absolute paths. Run the checker from the task worktree and commit only if it passes.
+For each commit, write the complete message to a temporary file. Set `skill_dir` and `message` to absolute paths. From the task worktree root, run the checker and proceed to the appropriate commit command below only if it passes.
 
 ```sh
-python3 "$skill_dir/hooks/commit-msg" "$message" &&
-  git commit --cleanup=strip -F "$message"
+python3 "$skill_dir/hooks/commit-msg" "$message"
 ```
 
-For intake and cleanup, use the exact imported file paths, including Gitea supporting files. For a clarification, use only `taskbook.md`. Stage additions and updates with `git add -- <paths>` or stage deletions with `git rm -- <paths>`. Use `git commit --cleanup=strip -F "$message" --only -- <paths>` to preserve unrelated staging. Keep existing repository hooks enabled. The imported files and clarifications remain in pushed history. If you find sensitive content, confirm it can be recorded in the target repository before committing it.
+For intake and cleanup, use the exact imported file paths, including Gitea supporting files. For a clarification, use only the recorded path of the imported brief. Pass each file name as a separate argument. Stage additions and updates with `git --literal-pathspecs add -- <paths>` or stage deletions with `git --literal-pathspecs rm -- <paths>`. Commit these whole files with `git --literal-pathspecs commit --cleanup=strip -F "$message" --only -- <paths>` to preserve unrelated staging. For a commit from the index, use `git commit --cleanup=strip -F "$message"` after verifying that the entire staged diff belongs to it. Keep existing repository hooks enabled. The imported files and clarifications remain in pushed history. If you find sensitive content, confirm it can be recorded in the target repository before committing it.
 
 ## 在自己的仓库启用
 
