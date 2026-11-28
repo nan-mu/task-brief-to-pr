@@ -2,9 +2,19 @@
 
 `task-brief-to-pr mcp/libbpf-mcu:pr6` selects Gitea owner `mcp`, repository `libbpf-mcu`, and ref `pr6`. All three fields identify the source of the brief. This form works for a first task before GitHub has assigned a PR number.
 
-1. Use an explicitly supplied Gitea repository and ref when present. Otherwise get the project repository name from the workspace's Git remote and the PR number from the current task or verified PR metadata. Find the Gitea repository with that exact name and use its `pr<N>` branch. For example, project `xpost` and PR #23 map to Gitea `xpost`, branch `pr23`. Resolve the Gitea owner with `search_repos` when it is unknown. Ask for the missing owner or PR number if the context and lookup leave multiple candidates.
-2. Use the local `magpie` provider's Gitea tools (`mcp__magpie__gitea__…`). Resolve the ref to a commit SHA. For a branch, use its `commit_sha` from `list_branches`. List the tree with `get_repository_tree` at that SHA, including nested paths such as `tests/<test-name>.md`. Page through the tree or use directory listings at the same SHA if the result is incomplete. Retrieve the root `taskbook.md` and supporting regular files with `get_file_contents` at that SHA. Decode the response if needed. Save the files in a temporary directory outside the implementation checkout with their relative paths intact. Keep the source repository, requested ref, resolved branch when known, and pinned SHA with the download for worktree handoff.
-3. Confirm that the complete brief and supporting files are readable before intake. If the ref, brief, or expected file is unavailable, identify the missing item and ask for a usable source. Resolve the implementation branch and PR base from the target repository in step 1 of the skill. Import the downloaded files in step 2 before implementation.
+Use the local `magpie` provider's Gitea tools (`mcp__magpie__gitea__…`) for source discovery and download.
+
+## Resolve the source
+
+1. Use an explicit Gitea repository and ref when supplied. For a message containing only the skill invocation, resume an unfinished round for the current worktree from its recorded taskbook source and pinned SHA when available.
+2. Otherwise use the Gitea repository already verified for the current task. If unknown, derive the implementation repository name from its Git remote and use `search_repos` to find the exact repository name on Gitea. Resolve the owner against known project context when several repositories share the name.
+3. Use the Gitea branch verified for this task when recorded. Otherwise use `pr<N>` for a PR identified by the current request or verified for this worktree or branch. For example, project `xpost` and PR #23 map to Gitea `xpost`, branch `pr23`. For a bare invocation with neither source, use the exact current local Git branch name as the candidate. Resolve it to a Gitea commit SHA and verify that SHA contains a root `taskbook.md`.
+4. When the source remains missing or ambiguous after lookup, report the candidates or missing field and ask for the relevant owner, branch, or explicit `owner/repo:ref`. Once resolved, pin the source and identify it when starting the task. If a message containing only the invocation resolves to the same taskbook and supporting files already delivered for this work, report the existing PR using the recorded delivery evidence.
+
+## Download the pinned source
+
+1. Reuse the pinned SHA when known. Otherwise resolve the ref to a commit SHA. For a branch, use its `commit_sha` from `list_branches`. List the tree with `get_repository_tree` at that SHA, including nested paths such as `tests/<test-name>.md`. Page through the tree or use directory listings at the same SHA if the result is incomplete. Retrieve the root `taskbook.md` and supporting regular files with `get_file_contents` at that SHA. Decode the response if needed. Save the files in a temporary directory outside the implementation checkout with their relative paths intact. Keep the source repository, requested ref, resolved branch when known, and pinned SHA with the download for worktree handoff.
+2. Confirm that the complete brief and supporting files are readable before intake. If the ref, brief, or expected file is unavailable, identify the missing item and ask for a usable source. Resolve the implementation branch and PR base from the target repository in step 1 of the skill. Import the downloaded files in step 2 before implementation.
 
 ## Recover the PR's taskbook history
 

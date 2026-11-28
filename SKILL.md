@@ -1,13 +1,15 @@
 ---
 name: task-brief-to-pr
-description: 按粘贴、文件或 Gitea 上的任务书在独立 Git worktree 实现和验收改动，再创建或更新 PR。
+description: 按粘贴、文件或 Gitea 任务书在独立 Git worktree 实现和验收改动，再创建或更新 PR。只发送技能名时，从当前仓库和分支上下文定位 Gitea 任务书。
 ---
 
 # Task brief to PR
 
-Run this workflow when the user explicitly invokes the skill and asks you to implement a task brief. The invocation `task-brief-to-pr <gitea-owner>/<repo>:<ref>` is an implementation request with a [Gitea source](references/gitea-intake.md). Finish with a PR ready for the user to review.
+Run this workflow when the user explicitly invokes the skill to implement a task brief. `task-brief-to-pr <gitea-owner>/<repo>:<ref>` selects an [explicit Gitea source](references/gitea-intake.md). When the user supplies only the invocation, such as `task-brief-to-pr` or a Codex skill mention, [find the Gitea taskbook for the current work](references/gitea-intake.md#resolve-the-source). Start implementation once the source is verified and unambiguous. Finish with a PR ready for the user to review.
 
 An explicit invocation authorizes the workflow for the selected task, including [Codex Magpie access to the full review evidence](references/review-prompt.md#default-review-authorization) and PR delivery. Apply any limits the user gives for that run.
+
+On resume, reuse recorded PR publication and other completed PR work regardless of the tool used. Keep completed steps closed across sessions and worktree handoffs. Apply the PR routing and delivery rules only to operations the current request still requires.
 
 ## Local Magpie routing
 
@@ -17,14 +19,16 @@ The local GitHub MCP uses a GitHub App installation token. Use the GitHub owner 
 
 For Matt Pocock's skills, the issue tracker is GitHub Issues in the implementation repository.
 
-**Stop on a Magpie blocker.** If a required Magpie tool is missing or fails because of a service, connection, authentication, permission, or approval problem, end the current turn at that step. Apply the same stop if host instructions require a different route or a Magpie write returns an uncertain result. Preserve the worktree, commits, drafts, and any known remote state. Report the failed operation, the exact blocker with secrets redacted, and what is ready to resume. Wait for the user to resume. On resume, check the result of any uncertain write through Magpie before retrying. Follow the relevant workflow step when Magpie confirms that a resource is absent.
+**Stop on a Magpie blocker.** Stop at the affected operation if the required Magpie tool is unavailable, fails because of a service, connection, authentication, permission, or approval problem, or returns an uncertain write result. Apply the same stop when host instructions require a different tool for an operation routed to Magpie above. Preserve the worktree, commits, drafts, and any known remote state. End the turn with a status report only. Include the affected operation, the exact blocker with secrets redacted, and the saved progress.
+
+Resume the blocked operation when the user asks to continue and the required route is permitted and available. Check the result of any uncertain write through Magpie before retrying. Follow the relevant workflow step when Magpie confirms that a resource is absent.
 
 ## 1. Read the brief and enter the worktree
 
 When resuming an existing round, check for a [pending experiment report](references/experiment-results.md#stop-and-report) in the task worktree before resuming delivery. Then check for the commits in step 2 before retrieving the brief again.
 
-1. Read the brief from the source the user supplies, including pasted text or a Markdown file. Resolve local paths to absolute paths and open supporting materials as needed. For ZIP and TAR archives, use Python 3 with [read-taskbook.py](scripts/read-taskbook.py) to read the root `taskbook.md`. For other archives, use an available reader to read the single regular file at that location. For an explicit Gitea source, or an existing PR with no supplied brief, follow [Gitea intake](references/gitea-intake.md). Ask for a usable source when the entry is missing, unreadable, or ambiguous.
-2. Resolve the implementation repository, acceptance criteria, starting ref, and PR base from the brief and current project. Use an existing PR when the brief or task context identifies it independently of the Gitea source. Verify its number, head repository, head branch, and base, then use its head. For a revision, recover [the taskbook history for that PR](references/gitea-intake.md#recover-the-prs-taskbook-history). Otherwise use the new PR workflow. Honor an implementation branch the user names and ask when branch ownership is unclear. For a new branch, use the requested name or choose an unused one. Start independent work from the latest remote default branch, or the local default if there is no remote. Start dependent work from the ref containing the dependency and use the PR base specified by the brief.
+1. Read the brief from the source the user supplies, including pasted text or a Markdown file. Resolve local paths to absolute paths and open supporting materials as needed. For ZIP and TAR archives, use Python 3 with [read-taskbook.py](scripts/read-taskbook.py) to read the root `taskbook.md`. For other archives, use an available reader to read the single regular file at that location. Follow [Gitea intake](references/gitea-intake.md) for an explicit Gitea source, a message containing only the invocation, or an existing PR with no supplied brief. Ask for a usable source when the entry is missing, unreadable, or ambiguous.
+2. Resolve the implementation repository, acceptance criteria, starting ref, and PR base from the brief and current project. Use an existing PR when the brief or task context identifies it independently of the Gitea source. Reuse its verified number, head repository, head branch, and base from the recorded context. Refresh missing or stale fields when the current work needs them. For a revision, start from the PR head and recover [the taskbook history for that PR](references/gitea-intake.md#recover-the-prs-taskbook-history). When there is no existing PR, use the new PR workflow. Honor an implementation branch the user names and ask when branch ownership is unclear. For a new branch, use the requested name or choose an unused one. Start independent work from the latest remote default branch, or the local default if there is no remote. Start dependent work from the ref containing the dependency and use the PR base specified by the brief.
 3. Reuse the task's worktree when it exists. In T3, call `t3_worktree_status` first. For a new branch in a session that can move, use `t3_worktree_handoff` with the branch, `baseRef`, and a `continuationPrompt` containing the original brief or a readable absolute path. For a Gitea download, pass the absolute directory path and the paths and SHAs of any historical evidence already collected. Set `startFromOrigin: true` for a remote start or `false` when using local commits. End the turn with that call and resume in the new worktree. For a manual checkout, use `git worktree add -b <branch> <path> <base>` for a new branch or `git worktree add <path> <branch>` for an existing one. Run the remaining steps from the task worktree.
 
 ## 2. Commit the brief
@@ -48,6 +52,8 @@ Before implementing, also [load or initialize the project glossary on its dedica
 3. Commit the [validation and delivery evidence](references/pr-delivery.md#record-validation-evidence). Record the SHA containing the latest brief. In a separate cleanup commit, remove the exact file paths listed by the intake commit. Resolve any overlap with pre-existing or permanent files before staging deletions. Preserve the audit results and keep the intake and cleanup commits in history.
 
 ## 4. Publish the PR
+
+When recorded publication satisfies the current request, report the existing PR and any recorded verification status. Run the following steps for work that still needs publication.
 
 Recover the final brief with `git show "<brief-sha>:<brief-path>"`, using `taskbook.md` or the path recorded in the intake commit. Draft the PR body with the goal, actual changes, and [separate conclusions for this round and the original PR goals](references/pr-delivery.md#record-validation-evidence). Cite any reused evidence and identify the checks actually run this round. Save the draft outside the tracked files and reuse it on publication retries.
 
