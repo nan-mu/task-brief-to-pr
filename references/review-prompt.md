@@ -34,7 +34,7 @@ Use `plan` to assess a proposal and `diff` to validate the implementation and it
 
 ## Handle unavailable validation
 
-- If Codex Auto-review rejects `delegate_task`, report the denial reason and follow the platform's approval response. For a tool, model, or evidence access blocker limited to independent validation, record `BLOCKED` for the affected requirements and continue unaffected work. Apply the [stop rule](../SKILL.md#local-magpie-routing) to a Magpie blocker in the task workflow.
+- If Codex Auto-review rejects `delegate_task`, report the denial reason and follow the platform's approval response. For a tool, model, or evidence access blocker limited to independent validation, record `BLOCKED` for the affected requirements and continue unaffected work. Apply the [Gitea stop rule](../SKILL.md#gitea-access) to blocked Gitea operations.
 - If a started review pauses for approval of a tool outside its scope, cancel it with `task_cancel`. Gather the missing evidence in the main thread. When independent validation is still needed, start a fresh `delegate_task` with the same provider and model and include that evidence inline when it fits.
 
 ## Resolve findings

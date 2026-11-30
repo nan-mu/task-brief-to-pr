@@ -9,19 +9,17 @@ Run this workflow when the user explicitly invokes the skill to implement a task
 
 An explicit invocation authorizes the workflow for the selected task, including [Codex Magpie access to the full review evidence](references/review-prompt.md#default-review-authorization) and PR delivery. Apply any limits the user gives for that run.
 
-On resume, reuse recorded PR publication and other completed PR work regardless of the tool used. Keep completed steps closed across sessions and worktree handoffs. Apply the PR routing and delivery rules only to operations the current request still requires.
-
-## Local Magpie routing
-
-On this machine, use Codex's local `magpie` Gitea MCP (`mcp__magpie__gitea__…`) exclusively for Gitea operations. Use the local Magpie GitHub MCP (`mcp__magpie__github__…`) exclusively for GitHub PR and issue operations, including reads and final confirmation.
-
-The local GitHub MCP uses a GitHub App installation token. Use the GitHub owner and repository from the Git remote or current PR metadata and call the needed operation directly. Skip `get_me` for this token.
+On resume, reuse recorded PR publication and other completed PR work across sessions and worktree handoffs.
 
 For Matt Pocock's skills, the issue tracker is GitHub Issues in the implementation repository.
 
-**Stop on a Magpie blocker.** Stop at the affected operation if the required Magpie tool is unavailable, fails because of a service, connection, authentication, permission, or approval problem, or returns an uncertain write result. Apply the same stop when host instructions require a different tool for an operation routed to Magpie above. Preserve the worktree, commits, drafts, and any known remote state. End the turn with a status report only. Include the affected operation, the exact blocker with secrets redacted, and the saved progress.
+## Gitea access
 
-Resume the blocked operation when the user asks to continue and the required route is permitted and available. Check the result of any uncertain write through Magpie before retrying. Follow the relevant workflow step when Magpie confirms that a resource is absent.
+On this machine, use Codex's local `magpie` Gitea MCP (`mcp__magpie__gitea__…`) exclusively for Gitea operations.
+
+**Stop on a Gitea blocker.** Stop at the affected operation if the required Gitea tool is unavailable, fails because of a service, connection, authentication, permission, or approval problem, or returns an uncertain write result. Apply the same stop when host instructions require a different tool for the Gitea operation. Preserve the worktree, commits, drafts, and any known remote state. End the turn with a status report only. Include the affected operation, the exact blocker with secrets redacted, and the saved progress.
+
+Resume the blocked operation when the user asks to continue and the required route is permitted and available. Read back the result of any uncertain write before retrying. Follow the relevant workflow step when Gitea confirms that a resource is absent.
 
 ## 1. Read the brief and enter the worktree
 
@@ -57,6 +55,6 @@ When recorded publication satisfies the current request, report the existing PR 
 
 Recover the final brief with `git show "<brief-sha>:<brief-path>"`, using `taskbook.md` or the path recorded in the intake commit. Draft the PR body with the goal, actual changes, and [separate conclusions for this round and the original PR goals](references/pr-delivery.md#record-validation-evidence). Cite any reused evidence and identify the checks actually run this round. Save the draft outside the tracked files and reuse it on publication retries.
 
-Before writing to the PR, collect the validation results or record the blocker and account for every finding. Follow [PR delivery](references/pr-delivery.md) to check the exact delivery head, verify Magpie access, push the task branch, and create or update the PR for user review. Confirm the PR points to the verified SHA and contains the saved body. Give the user the link, a change summary, and the verification status. Leave the PR open for the user.
+Before writing to the PR, collect the validation results or record the blocker and account for every finding. Follow [PR delivery](references/pr-delivery.md) to check the exact delivery head, push the task branch, and create or update the PR for user review. Confirm the PR points to the verified SHA and contains the saved body. Give the user the link, a change summary, and the verification status. Leave the PR open for the user.
 
 When the user supplies a revision brief for the PR, start a new round at step 1.
