@@ -1,8 +1,6 @@
 # PR delivery
 
-Before pushing the task branch, [check the delivery head](#check-the-delivery-head), confirm that the required PR tools are available, and verify access to the target repository through a Magpie GitHub MCP read. Then push the checked SHA to the task branch. Repeat the delivery checks if the head changes. Follow the [local Magpie routing and stop rule](../SKILL.md#local-magpie-routing) throughout PR delivery.
-
-In T3, link the full PR URL with `link_pull_request` immediately after creating, taking over, or pushing to a PR. Reuse the link when the tool creates it automatically.
+Before pushing the task branch, [check the delivery head](#check-the-delivery-head) and verify the target repository and PR base. Push the checked SHA to the task branch, then create or update the PR. Repeat the delivery checks if the head changes.
 
 ## Organize tests
 
